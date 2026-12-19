@@ -20,7 +20,23 @@ import GoogleAnalytics from "@/components/GoogleAnalytics.astro";
     <meta property="og:title" content="ShaderPad · 在线 Shader 编辑器" />
     <meta property="og:description" content="打开即写，写完即看。支持 GLSL 实时编译、WebGL 渲染。" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://shaderpad.lucaslib.net/" />
+    <link rel="canonical" href="https://shaderpad.lucaslib.net/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        name: "ShaderPad",
+        url: "https://shaderpad.lucaslib.net/",
+        applicationCategory: "DeveloperApplication",
+        operatingSystem: "Web",
+        inLanguage: "zh-CN",
+        description:
+          "中文友好的在线 GLSL 着色器编辑器，支持顶点与片元着色器实时编译、3D 模型预览、11 个交互示例与分享。",
+      })}
+    />
     <script is:inline set:html={getInitialThemeScript()} />
     <GoogleAnalytics />
   </head>
@@ -28,5 +44,12 @@ import GoogleAnalytics from "@/components/GoogleAnalytics.astro";
     <Playground client:only="react">
       <div slot="fallback" class="boot" role="status"><strong>ShaderPad</strong><span>正在加载编辑器…</span><span>正在启动预览…</span></div>
     </Playground>
+    <noscript>
+      <main style="max-width:720px;margin:40px auto;padding:0 20px;font-family:sans-serif;line-height:1.7;">
+        <h1>ShaderPad · 在线 GLSL Shader 编辑器</h1>
+        <p>打开即写，写完即看。支持顶点与片元着色器实时编译、3D 模型预览与 URL 分享。</p>
+        <p><a href="/examples/">浏览全部 11 个 GLSL 示例</a> · <a href="/learn/shader-fundamentals/">Shader 基础教程</a></p>
+      </main>
+    </noscript>
   </body>
 </html>

@@ -1,0 +1,186 @@
+---
+import "@/styles/global.css";
+import LearnLayout from "@/layouts/LearnLayout.astro";
+import { Playground } from "@/components/Playground";
+import { EXAMPLES, type ShaderExample } from "@/shaders/examples";
+import { EXAMPLE_GUIDES, type ExampleGuide } from "@/shaders/exampleGuides";
+
+export function getStaticPaths() {
+  return EXAMPLES.map((example) => ({
+    params: { id: example.id },
+    props: {
+      example,
+      guide: EXAMPLE_GUIDES[example.id],
+    },
+  }));
+}
+
+interface Props {
+  example: ShaderExample;
+  guide: ExampleGuide;
+}
+
+const { example, guide } = Astro.props;
+const geometry = example.geometry ?? "plane";
+const initialStage =
+  example.geometry && example.id !== "fresnel" ? "vertex" : "fragment";
+const modelLabel: Record<string, string> = {
+  plane: "平面（Plane）",
+  box: "立方体（Box）",
+  sphere: "球体（Sphere）",
+};
+const relatedExamples = guide.relatedIds
+  .map((id) => EXAMPLES.find((e) => e.id === id))
+  .filter((e): e is ShaderExample => Boolean(e));
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  headline: guide.seoTitle,
+  description: guide.seoDescription,
+  url: Astro.url.href,
+  inLanguage: "zh-CN",
+  author: {
+    "@type": "Person",
+    name: "Lucas",
+    url: "https://docs.lucaslib.net/",
+  },
+  isPartOf: {
+    "@type": "WebApplication",
+    name: "ShaderPad",
+    url: "https://shaderpad.lucaslib.net/",
+  },
+};
+---
+
+<LearnLayout
+  title={guide.seoTitle}
+  description={guide.seoDescription}
+  keywords={guide.keywords}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <article>
+    <p class="breadcrumb">
+      <a href="/examples/">示例库</a>
+      <span>/</span>
+      <span>{guide.group}</span>
+      <span>/</span>
+      <span>{example.name}</span>
+    </p>
+
+    <h1>{example.name}（GLSL 在线示例）</h1>
+    <p class="lead">{guide.summary}</p>
+
+    <div class="meta-bar">
+      <span>分类：{guide.group}</span>
+      <span>默认模型：{modelLabel[geometry]}</span>
+      <span>动手试试：{guide.tryTip}</span>
+    </div>
+
+    <h2>在线实时编辑与预览</h2>
+    <Playground
+      client:only="react"
+      initialVertex={example.vertex}
+      initialFragment={example.fragment}
+      initialGeometry={geometry}
+      initialStage={initialStage}
+      initialTitle={example.name}
+    />
+
+    <h2>核心原理解析</h2>
+    <ul class="point-list">
+      {guide.keyPoints.map((point) => (
+        <li>{point}</li>
+      ))}
+    </ul>
+
+    <h2>延伸学习与配套文档</h2>
+    <ul class="link-list">
+      {guide.readingLinks.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            target={item.external ? "_blank" : undefined}
+            rel={item.external ? "noopener noreferrer" : undefined}
+          >
+            {item.label}{item.external ? " ↗" : " →"}
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <h2>相关 Shader 示例</h2>
+    <div class="related-grid">
+      {relatedExamples.map((rel) => (
+        <a class="related-card" href={`/examples/${rel.id}/`}>
+          <strong>{rel.name}</strong>
+          <span>{rel.description}</span>
+        </a>
+      ))}
+      <a class="related-card" href="/examples/">
+        <strong>查看全部 11 个示例 →</strong>
+        <span>按基础、纹理、光照与 3D 变形浏览完整示例库</span>
+      </a>
+    </div>
+  </article>
+</LearnLayout>
+
+<style>
+  .breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding: 12px 16px;
+    margin: 16px 0 24px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #13131a;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .point-list,
+  .link-list {
+    padding-left: 20px;
+    margin: 12px 0;
+  }
+  .point-list li,
+  .link-list li {
+    margin: 8px 0;
+  }
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .related-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #13131a;
+    text-decoration: none;
+  }
+  .related-card:hover {
+    border-color: var(--accent);
+  }
+  .related-card strong {
+    color: var(--text);
+    font-size: 15px;
+  }
+  .related-card span {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+</style>

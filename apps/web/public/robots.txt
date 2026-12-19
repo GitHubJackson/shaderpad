@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /play
+Disallow: /embed-test
+
+Sitemap: https://shaderpad.lucaslib.net/sitemap.xml

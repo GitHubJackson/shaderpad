@@ -30,16 +30,21 @@ function draft(geometry: GeometryType): Scene {
   };
 }
 
-function initial(vertex?: string, fragment?: string): Scene {
+function initial(
+  vertex?: string,
+  fragment?: string,
+  initialGeometry?: GeometryType,
+  initialTitle?: string,
+): Scene {
   const payload = getCurrentSharePayload();
   const share = payload?.lang === "glsl" ? payload : null;
   if (!share && vertex == null && fragment == null)
     return draft(loadLastGeometry() ?? "plane");
-  const geometry = share?.geometry ?? "plane";
+  const geometry = share?.geometry ?? initialGeometry ?? "plane";
   const fallback = getDefaultExample("glsl", geometry);
   return {
     geometry,
-    trial: share ? "来自分享" : "教程示例",
+    trial: share ? "来自分享" : (initialTitle ?? "教程示例"),
     vertex: share
       ? share.vertex || fallback.vertex
       : (vertex ?? fallback.vertex),
@@ -47,10 +52,22 @@ function initial(vertex?: string, fragment?: string): Scene {
   };
 }
 
-export function useWorkspace(vertex?: string, fragment?: string) {
-  const [scene, setScene] = useState(() => initial(vertex, fragment));
+export function useWorkspace(
+  vertex?: string,
+  fragment?: string,
+  initialGeometry?: GeometryType,
+  initialStage?: Stage,
+  initialTitle?: string,
+) {
+  const [scene, setScene] = useState(() =>
+    initial(vertex, fragment, initialGeometry, initialTitle),
+  );
   const [stage, setStage] = useState<Stage>(() =>
-    !scene.trial && loadLastStage() === "vertex" ? "vertex" : "fragment",
+    scene.trial
+      ? (initialStage ?? "fragment")
+      : loadLastStage() === "vertex"
+        ? "vertex"
+        : "fragment",
   );
   const [undo, setUndo] = useState<Scene>();
   const [warning, setWarning] = useState(false);

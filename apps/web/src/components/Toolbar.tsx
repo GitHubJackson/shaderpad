@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { links } from "@/lib/links";
+import { trackEvent } from "@/lib/analytics";
 import { EXAMPLES, type ShaderExample } from "@/shaders/examples";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -18,9 +19,11 @@ export function Thumbnail({ example }: { example: ShaderExample }) {
 export function Toolbar({
   load,
   share,
+  geometry = "plane",
 }: {
   load: (example: ShaderExample) => void;
   share: () => string;
+  geometry?: string;
 }) {
   const about = useRef<HTMLDialogElement>(null);
   const gallery = useRef<HTMLDialogElement>(null);
@@ -33,10 +36,12 @@ export function Toolbar({
     setCopied(false);
     try {
       await navigator.clipboard.writeText(url);
+      trackEvent("shader_share_copy", { geometry, method: "clipboard" });
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCopied(false), 1800);
     } catch {
+      trackEvent("shader_share_copy", { geometry, method: "prompt" });
       window.prompt("无法自动复制，请手动复制链接", url);
     }
   }
@@ -188,7 +193,12 @@ export function Toolbar({
             <strong>示例库</strong>
             <button onClick={() => gallery.current?.close()}>关闭</button>
           </div>
-          <p>打开示例会自动切换模型，原草稿保持不变。</p>
+          <p>
+            打开示例会自动切换模型，原草稿保持不变。
+            <a href="/examples/" style={{ marginLeft: 8 }}>
+              浏览带原理解析的示例页 ↗
+            </a>
+          </p>
           {groups.map(([name, ...ids]) => (
             <section key={name}>
               <h3>{name}</h3>

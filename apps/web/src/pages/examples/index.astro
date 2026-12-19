@@ -1,0 +1,136 @@
+---
+import LearnLayout from "@/layouts/LearnLayout.astro";
+import { EXAMPLES } from "@/shaders/examples";
+import { EXAMPLE_GROUPS, EXAMPLE_GUIDES } from "@/shaders/exampleGuides";
+import { links } from "@/lib/links";
+
+const modelLabel: Record<string, string> = {
+  plane: "平面",
+  box: "立方体",
+  sphere: "球体",
+};
+
+const learnPages = [
+  { href: "/learn/shader-fundamentals/", title: "Shader 基础入门", desc: "理解渲染管线、Vertex 与 Fragment 阶段" },
+  { href: "/learn/glsl-uv-coordinates/", title: "GLSL UV 坐标", desc: "掌握归一化坐标、网格拆分与宽高比校正" },
+  { href: "/learn/glsl-noise-functions/", title: "GLSL 噪声函数", desc: "从伪随机哈希到连续 Value Noise 2D" },
+  { href: "/learn/glsl-fbm/", title: "FBM 分形布朗运动", desc: "叠加多八度噪声制作云雾、火焰与地形" },
+  { href: "/learn/webgpu-compute-shader/", title: "WebGPU Compute Shader", desc: "了解新一代 GPU 通用计算着色器" },
+];
+---
+
+<LearnLayout
+  title="GLSL Shader 在线示例库（11 个可交互 2D/3D 案例）| ShaderPad"
+  description="精选 11 个可在线实时编辑与运行的 GLSL 着色器示例，涵盖时间渐变、UV 棋盘格、噪声与 FBM 云雾、SDF 圆角、Fresnel 边缘光及 3D 顶点变形。"
+  keywords="GLSL 示例库, Shader 在线案例, WebGL 3D 着色器, Fresnel, FBM 云雾, SDF, Three.js Shader"
+>
+  <article>
+    <h1>GLSL Shader 示例库</h1>
+    <p class="lead">
+      全部 11 个内置示例均提供完整的 Vertex + Fragment 源码、3D 模型预览与参数微调指引。点击任意案例即可直接在线改代码看效果。
+    </p>
+
+    {EXAMPLE_GROUPS.map((group) => {
+      const items = EXAMPLES.filter((ex) => EXAMPLE_GUIDES[ex.id]?.group === group);
+      return (
+        <section class="group-section">
+          <h2>{group}</h2>
+          <div class="card-grid">
+            {items.map((ex) => {
+              const guide = EXAMPLE_GUIDES[ex.id];
+              const model = modelLabel[ex.geometry ?? "plane"];
+              return (
+                <a class="example-card" href={`/examples/${ex.id}/`}>
+                  <div class="card-top">
+                    <strong>{ex.name}</strong>
+                    <span class="badge">{model}</span>
+                  </div>
+                  <p class="card-desc">{guide.summary}</p>
+                  <span class="card-tip">试试：{ex.description} →</span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      );
+    })}
+
+    <section class="group-section">
+      <h2>配套图文教程</h2>
+      <div class="card-grid">
+        {learnPages.map((page) => (
+          <a class="example-card" href={page.href}>
+            <div class="card-top">
+              <strong>{page.title}</strong>
+              <span class="badge">教程</span>
+            </div>
+            <p class="card-desc">{page.desc}</p>
+          </a>
+        ))}
+        <a class="example-card" href={links.docs} target="_blank" rel="noopener noreferrer">
+          <div class="card-top">
+            <strong>Three.js 与图形学知识库 ↗</strong>
+            <span class="badge">Docs</span>
+          </div>
+          <p class="card-desc">前往 Lucas's Docs 系统学习 GLSL、光照模型、PBR 与 Three.js 实战。</p>
+        </a>
+      </div>
+    </section>
+  </article>
+</LearnLayout>
+
+<style>
+  .group-section {
+    margin-top: 24px;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .example-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #13131a;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .example-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-top strong {
+    color: var(--text);
+    font-size: 16px;
+  }
+  .badge {
+    font-size: 12px;
+    color: var(--accent);
+    background: rgba(94, 179, 255, 0.12);
+    padding: 2px 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .card-desc {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .card-tip {
+    margin-top: auto;
+    font-size: 13px;
+    color: var(--accent);
+  }
+</style>

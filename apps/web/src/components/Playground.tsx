@@ -10,6 +10,7 @@ import { SceneInfoButton } from "./SceneInfoButton";
 import { CopyButton } from "./CopyButton";
 import { usePreview } from "./usePreview";
 import { resolvedTheme, initTheme } from "@/lib/theme";
+import { trackEvent } from "@/lib/analytics";
 
 const ShaderEditor = lazy(() => import("./ShaderEditor"));
 const featured = ["fbm-cloud", "mouse-circle", "sphere-wave"].map((id) =>
@@ -19,12 +20,27 @@ const featured = ["fbm-cloud", "mouse-circle", "sphere-wave"].map((id) =>
 export function Playground({
   initialVertex,
   initialFragment,
-}: { initialVertex?: string; initialFragment?: string } = {}) {
+  initialGeometry,
+  initialStage,
+  initialTitle,
+}: {
+  initialVertex?: string;
+  initialFragment?: string;
+  initialGeometry?: GeometryType;
+  initialStage?: "vertex" | "fragment";
+  initialTitle?: string;
+} = {}) {
   const theme = useStore(resolvedTheme);
   useEffect(() => {
     initTheme();
   }, []);
-  const ws = useWorkspace(initialVertex, initialFragment);
+  const ws = useWorkspace(
+    initialVertex,
+    initialFragment,
+    initialGeometry,
+    initialStage,
+    initialTitle,
+  );
   const { scene, stage, revision } = ws;
   const view = usePreview(scene, revision);
   const [split, setSplit] = useState(48);
@@ -72,13 +88,21 @@ export function Playground({
       onKeyDown={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
           e.preventDefault();
+          trackEvent("shader_run", { geometry: scene.geometry, stage });
           view.run();
         }
       }}
     >
       <Toolbar
-        load={ws.tryExample}
+        load={(ex) => {
+          trackEvent("shader_select_example", {
+            example_id: ex.id,
+            geometry: ex.geometry ?? "plane",
+          });
+          ws.tryExample(ex);
+        }}
         share={() => encodeShareUrl({ ...scene, lang: "glsl" })}
+        geometry={scene.geometry}
       />
       {scene.trial && (
         <div className="notice">
@@ -113,7 +137,10 @@ export function Playground({
             <button
               className="run"
               title="运行 (⌘ / Ctrl + Enter)"
-              onClick={view.run}
+              onClick={() => {
+                trackEvent("shader_run", { geometry: scene.geometry, stage });
+                view.run();
+              }}
               disabled={!view.ready}
             >
               ▶ 运行
@@ -248,7 +275,11 @@ export function Playground({
             <select
               aria-label="模型"
               value={scene.geometry}
-              onChange={(e) => ws.changeModel(e.target.value as GeometryType)}
+              onChange={(e) => {
+                const next = e.target.value as GeometryType;
+                trackEvent("shader_change_model", { geometry: next });
+                ws.changeModel(next);
+              }}
             >
               {Object.entries(models).map(([key, name]) => (
                 <option key={key} value={key}>
@@ -294,7 +325,16 @@ export function Playground({
           {!scene.trial && scene.example && (
             <div className="picks">
               {featured.map((ex) => (
-                <button key={ex.id} onClick={() => ws.tryExample(ex)}>
+                <button
+                  key={ex.id}
+                  onClick={() => {
+                    trackEvent("shader_select_example", {
+                      example_id: ex.id,
+                      geometry: ex.geometry ?? "plane",
+                    });
+                    ws.tryExample(ex);
+                  }}
+                >
                   <Thumbnail example={ex} />
                   {ex.name}
                 </button>
