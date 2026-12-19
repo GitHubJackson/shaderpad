@@ -159,7 +159,29 @@ button.primary:hover:not(:disabled) {
 .wordmark {
   font: 700 19px/1 var(--font-sans);
   letter-spacing: -0.65px;
-  margin-right: 18px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  margin-right: 8px;
+}
+.brand .info {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  padding: 8px;
+  border: 0;
+  background: transparent;
+}
+.brand .info:hover {
+  color: var(--accent);
+}
+.studio dialog.about {
+  width: min(420px, 100vw);
+  line-height: 1.75;
+}
+.about strong {
+  font-size: 18px;
 }
 .wordmark svg,
 .live,
@@ -586,8 +608,10 @@ button.primary:hover:not(:disabled) {
   .browse span {
     display: none;
   }
-  .wordmark {
+  .brand {
     margin-right: auto;
+  }
+  .wordmark {
     gap: 6px;
     font-size: 17px;
   }
@@ -661,6 +685,15 @@ button.primary:hover:not(:disabled) {
     padding: 2px 8px;
     gap: 5px;
     font-size: 12px;
+  }
+}
+@container (max-width:365px) {
+  .browse svg {
+    display: none;
+  }
+  .bar {
+    gap: 2px;
+    padding: 0 5px;
   }
 }
 @container (max-width:480px) {

@@ -22,6 +22,7 @@ export function Toolbar({
   load: (example: ShaderExample) => void;
   share: () => string;
 }) {
+  const about = useRef<HTMLDialogElement>(null);
   const gallery = useRef<HTMLDialogElement>(null);
   const more = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
@@ -54,24 +55,77 @@ export function Toolbar({
   );
   return (
     <header className="bar">
-      <strong className="wordmark">
-        <svg
-          width="26"
-          height="26"
-          viewBox="0 0 26 26"
-          fill="none"
-          aria-hidden="true"
+      <div className="brand">
+        <strong className="wordmark">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 26 26"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M13 2 25 8 13 14 1 8Z" fill="currentColor" />
+            <path
+              d="m2 13 11 5.5L24 13M2 18l11 5.5L24 18"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+          ShaderPad
+        </strong>
+        <button
+          className="info"
+          aria-label="关于 ShaderPad"
+          aria-haspopup="dialog"
+          title="ShaderPad 是什么？"
+          onClick={() => about.current?.showModal()}
         >
-          <path d="M13 2 25 8 13 14 1 8Z" fill="currentColor" />
-          <path
-            d="m2 13 11 5.5L24 13M2 18l11 5.5L24 18"
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
             stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-        </svg>
-        ShaderPad
-      </strong>
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5M12 7.5v.2" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      <dialog
+        ref={about}
+        className="about"
+        aria-label="关于 ShaderPad"
+        onClick={(e) => {
+          if (e.target === about.current) about.current.close();
+        }}
+      >
+        <div className="sheet">
+          <div className="row">
+            <strong>关于 ShaderPad</strong>
+            <button onClick={() => about.current?.close()}>关闭</button>
+          </div>
+          <p>
+            ShaderPad 是在线 GLSL
+            着色器编辑器。修改顶点或片元代码，就能实时看到模型形状和颜色的变化。
+          </p>
+          <p>
+            从「示例库」打开「时间渐变」，把 Fragment 中的 0.15 改成
+            0.5，看看光带如何加速。
+          </p>
+          <button
+            onClick={() => {
+              about.current?.close();
+              gallery.current?.showModal();
+            }}
+          >
+            打开示例库
+          </button>
+        </div>
+      </dialog>
       <button
         className="browse"
         aria-label="示例库"
@@ -134,7 +188,7 @@ export function Toolbar({
             <strong>示例库</strong>
             <button onClick={() => gallery.current?.close()}>关闭</button>
           </div>
-          <p>试用时保留原草稿，选择示例会自动匹配模型。</p>
+          <p>打开示例会自动切换模型，原草稿保持不变。</p>
           {groups.map(([name, ...ids]) => (
             <section key={name}>
               <h3>{name}</h3>

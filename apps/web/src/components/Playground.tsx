@@ -82,7 +82,7 @@ export function Playground({
       />
       {scene.trial && (
         <div className="notice">
-          <b>试用 · {title}</b>
+          <b>{title}</b>
           <button onClick={ws.restore}>恢复草稿</button>
           <button onClick={ws.adopt}>存为草稿</button>
         </div>
@@ -122,7 +122,7 @@ export function Playground({
           {first && (
             <div className="tip">
               <span>
-                试一试　把 <code>0.15</code> 改成 <code>0.5</code>
+                把 <code>0.15</code> 改成 <code>0.5</code>
                 ，让光带流动更快
               </span>
               <button aria-label="关闭提示" onClick={() => setHint(false)}>
@@ -209,7 +209,7 @@ export function Playground({
             {ws.canUndo && <button onClick={ws.revert}>撤销替换</button>}
             <small>
               {scene.trial
-                ? "试用不覆盖原稿"
+                ? "原草稿已保留"
                 : ws.warning
                   ? "未保存"
                   : scene.example

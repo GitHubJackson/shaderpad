@@ -85,7 +85,7 @@ export function useWorkspace(vertex?: string, fragment?: string) {
 
   function canLeave() {
     return (
-      !dirty.current || window.confirm("放弃这次试用中的修改？原草稿会保留。")
+      !dirty.current || window.confirm("放弃未保存的修改？原草稿会保留。")
     );
   }
 

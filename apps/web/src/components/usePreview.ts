@@ -16,7 +16,7 @@ export function usePreview(
   const [failure, setFailure] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [grid, setGrid] = useState(false);
+  const [grid, setGrid] = useState(true);
   const [errors, setErrors] = useState<ShaderError[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [pending, setPending] = useState(true);

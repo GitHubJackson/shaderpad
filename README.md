@@ -1,61 +1,55 @@
 # ShaderPad
 
-> 在线 shader 调试工具，零环境配置。
+在浏览器里写 GLSL，实时观察代码如何改变颜色、光照和模型形状。打开编辑器就能运行，无需安装。
 
-[shaderpad.lucaslib.net](https://shaderpad.lucaslib.net) — 打开浏览器，30 秒写一个能跑的 shader。
+**[打开 ShaderPad](https://shaderpad.lucaslib.net/)** · [GLSL 教程](https://docs.lucaslib.net/docs/图形学/glsl_tutorial/) · [Three.js 文档](https://docs.lucaslib.net/docs/图形学/threejs/) · [嵌入自己的页面](packages/shader-playground/README.md)
 
-## 它是什么
+[![ShaderPad 编辑器，左侧是时间渐变的片元代码，右侧是带坐标轴的动态光带预览](docs/playground.png)](https://shaderpad.lucaslib.net/)
 
-ShaderPad 是一个面向 Web 着色器学习的在线 playground。左边写 GLSL，右边 Three.js 实时渲染，自动保存，URL 一键分享。
+## 从一行代码开始
 
-无需安装任何东西，无需配置环境，复制链接就能协作。
+打开「示例库」中的「时间渐变」，在 **Fragment** 里找到这一行。
 
-## 功能
+```glsl
+float t = u_time * 0.15;
+```
 
-- **实时预览** — 改一行代码，效果立刻变
-- **多 stage 切换** — Vertex / Fragment 独立编辑
-- **多几何体** — PlaneGeometry / BoxGeometry / SphereGeometry，切换时 Examples 列表自动筛选匹配示例
-- **3D 场景控制** — 内置 OrbitControls，左键旋转 / 右键平移 / 滚轮缩放
-- **辅助定位** — GridHelper（地面网格）+ AxesHelper（X 红 / Y 绿 / Z 蓝 坐标轴）
-- **主题切换** — 暗 / 亮两态，纯 SVG 图标按钮
-- **示例集合** — 渐变、噪声、FBM、顶点位移、MVP 矩阵、几何体专属示例...
-- **分享 & 保存** — 复制当前 URL、localStorage 自动保存（按 lang × stage × geometry 三维独立）
-- **手动 Run** — 编辑器右上角 Copy / ▶ Run 双按钮组
-- **错误诊断** — 编译错误实时显示在右下角面板，行号 1:1 对应源码
-- **场景说明** — Canvas 右上角 `?` 浮窗，解释坐标轴颜色和鼠标操作
+把 `0.15` 改成 `0.5`，光带就会加速。点击「暂停」定格画面，继续调整颜色。点击「重播」可以从头观察动画。
+
+示例库里还有这些练习，打开时会自动匹配模型。
+
+| 示例 | 改动 | 观察 |
+| --- | --- | --- |
+| UV 棋盘格 | 把 Fragment 中两处 `10.0` 都改成 `20.0` | 格子变小，网格更密 |
+| 球体法线波动 | 把 Vertex 中的波动幅度从 `0.05` 改成 `0.15` | 球体轮廓起伏更明显 |
+| Fresnel 边缘光 | 把 Fragment 中的指数从 `2.4` 降到 `1.2` | 光晕从边缘向内扩展 |
+
+## 编辑、调试与分享
+
+- **调试**　编辑时自动编译，也可以按 `⌘ Enter` 或 `Ctrl Enter` 手动运行。编译失败时保留上一次成功的预览，点击报错可跳到对应代码。
+- **观察**　拖动画面旋转视角，滚轮缩放。网格和坐标轴默认开启，点击「辅助线」可隐藏，点击「复位」恢复初始视角。
+- **保存**　平面、立方体和球体分别保存本地草稿，每份都包含 Vertex 和 Fragment。打开示例或分享链接会保留原稿，想留下改动时点击「存为草稿」。
+- **分享**　点击「分享」复制包含两段源码和模型的链接。收到链接的人可以打开当时的版本。链接包含源码，请只分享愿意公开的内容。
 
 ## 本地开发
 
-需要 [Node.js 20+](https://nodejs.org) 和 [pnpm 8.11+](https://pnpm.io)。
+准备 Node.js 20.20.2 和 pnpm 8.11.0。在仓库根目录运行以下命令。
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
+pnpm typecheck
 pnpm dev
 ```
 
-然后打开 [http://localhost:4321](http://localhost:4321)。
+打开 [localhost:4321](http://localhost:4321/)。首次运行 `pnpm typecheck` 会先构建共享组件及类型声明。生产构建使用 `pnpm build`，随后可用 `pnpm preview` 预览。
 
-## 技术栈
+| 目录 | 用途 |
+| --- | --- |
+| [apps/web](apps/web) | Astro + React 站点、Monaco 编辑器、示例库与分享逻辑 |
+| [packages/shader-playground](packages/shader-playground) | 可嵌入的 React 组件和 Three.js 渲染引擎 |
+| [packages/shader-runtime](packages/shader-runtime) | 着色器语言适配与公共类型 |
 
-- **Astro 4** + React Island（内容站 + 单页 playground 混合架构）
-- **Three.js 0.170** + WebGLRenderer + RawShaderMaterial（用户 source 即最终 GLSL）
-- **Monaco Editor 0.50**（VSCode 同款编辑器）
-- **nanostores** 0.11（极简状态管理）
-- **pnpm 8.11** workspace monorepo
-
-## 状态
-
-- ✅ GLSL 编辑器 + 实时预览
-- ✅ Vertex / Fragment stage 切换
-- ✅ 主题切换（暗 / 亮）
-- ✅ URL 分享、localStorage 自动保存（按三维键）
-- ✅ 编译错误诊断面板（行号 1:1）
-- ✅ 多几何体（Plane / Box / Sphere）切换
-- ✅ OrbitControls + Grid/Axes 辅助
-- ✅ 3/4 视角透视相机
-- ✅ TSL / WGSL adapter 已在 `@shaderpad/runtime` 中就位（UI 集成中）
-- ⏳ 性能分析器（FPS / 编译耗时）
-- ⏳ TSL / WGSL UI 集成
+当前在线编辑器支持 GLSL / WebGL。嵌入组件的用法和参数见 [组件文档](packages/shader-playground/README.md)。
 
 ## 许可证
 
