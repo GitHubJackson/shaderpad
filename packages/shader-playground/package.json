@@ -1,6 +1,6 @@
 {
   "name": "@lucascv/shaderpad-playground",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "type": "module",
   "description": "Embeddable GLSL editor + live WebGL preview for React docs (MDX / Astro / Docusaurus)",
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/GitHubJackson/shaderpad.git",
+    "url": "git+https://github.com/GitHubJackson/shaderpad.git",
     "directory": "packages/shader-playground"
   },
   "bugs": "https://github.com/GitHubJackson/shaderpad/issues",

@@ -30,13 +30,9 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
-      - name: 类型检查
+      - name: 构建共享包并检查整个工作区的类型
+        # 根脚本先生成 dist 中的声明与 CSS，保证全新 checkout 也能解析包导出。
         run: pnpm typecheck
-
-      - name: 构建 shader-playground 包
-        # 必须先构建，apps/web 引用 @lucascv/shaderpad-playground 的 CSS / .d.ts
-        working-directory: packages/shader-playground
-        run: pnpm build
 
       - name: 构建 web
         # 显式 cd 到 apps/web（不依赖 package.json 的 prebuild 钩子）

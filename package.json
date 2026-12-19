@@ -9,7 +9,7 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm -r build",
     "preview": "pnpm --filter web preview",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @lucascv/shaderpad-playground build && pnpm -r typecheck",
     "clean": "pnpm -r exec rm -rf dist .astro node_modules/.cache"
   },
   "engines": {
