@@ -1,4 +1,5 @@
 ---
+import { links } from "@/lib/links";
 /**
  * /learn/* 着陆页通用布局
  */
@@ -32,8 +33,7 @@ const { title, description, keywords } = Astro.props;
       <a href="/" class="learn-brand">ShaderPad</a>
       <nav>
         <a href="/">编辑器</a>
-        <a href="/textures">贴图库</a>
-        <a href="https://my-docs.com" rel="noopener">my-docs</a>
+        <a href={links.docs} rel="noopener">Three.js 文档</a>
       </nav>
     </header>
 
@@ -44,11 +44,19 @@ const { title, description, keywords } = Astro.props;
     <footer class="learn-footer">
       <a href="/">← 返回编辑器</a>
       <span>·</span>
-      <a href="https://my-docs.com" rel="noopener">my-docs</a>
+      <a href={links.docs} rel="noopener">Three.js 文档</a>
     </footer>
   </body>
 </html>
 
+<style is:global>
+  body { overflow: auto; }
+  .learn-main .studio { height: 640px; max-height: 90dvh; border: 1px solid var(--border); border-radius: 12px; }
+  @media (max-width: 700px) {
+    body .learn-main { padding: 24px 8px; }
+    body .learn-header { padding: 12px; }
+  }
+</style>
 <style>
   :root {
     --bg: #0a0a0f;

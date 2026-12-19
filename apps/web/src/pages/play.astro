@@ -20,6 +20,8 @@ import GoogleAnalytics from "@/components/GoogleAnalytics.astro";
     <GoogleAnalytics />
   </head>
   <body>
-    <Playground client:only="react" />
+    <Playground client:only="react">
+      <div slot="fallback" class="boot" role="status"><strong>ShaderPad</strong><span>正在加载编辑器…</span><span>正在启动预览…</span></div>
+    </Playground>
   </body>
 </html>

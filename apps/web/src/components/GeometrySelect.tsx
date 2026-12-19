@@ -4,7 +4,7 @@
  * 风格与 Toolbar 里的 Examples 下拉一致，点击外部区域自动收起。
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { GeometryType } from "@lucascv/shaderpad-playground";
 
 interface Option {

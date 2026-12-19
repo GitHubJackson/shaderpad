@@ -224,52 +224,66 @@ export class ShaderEngine {
       };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const gl = (this.renderer as any).getContext() as
-      | WebGL2RenderingContext
-      | WebGLRenderingContext
-      | null;
-    if (!gl) {
-      return {
-        ok: false,
-        errors: [{ line: 0, column: 0, message: "无法获取 WebGL context" }],
-      };
-    }
+    return this.validateShader(
+      this.material.vertexShader,
+      this.material.fragmentShader,
+    );
+  }
 
+  // 验证候选代码，只有编译和链接均成功才由调用方替换当前材质。
+  validateShader(vertex: string, fragment: string) {
+    const gl = this.renderer?.getContext();
+    const program = gl?.createProgram();
+    if (!gl || !program)
+      return {
+        ok: false as const,
+        errors: [{ line: 0, column: 0, message: "WebGL 不可用" }],
+      };
     const allErrors: ShaderError[] = [];
     const allWarnings: string[] = [];
 
-    if (this.material.vertexShader) {
-      const r = this.compileShaderRaw(
-        gl,
-        gl.VERTEX_SHADER,
-        this.material.vertexShader,
-        "vertex",
-      );
-      if (!r.ok) allErrors.push(...r.errors);
-      else if (r.warnings) allWarnings.push(`[vertex] ${r.warnings}`);
+    try {
+      for (const stage of ["vertex", "fragment"] as const) {
+        const result =
+          stage === "vertex"
+            ? this.compileShaderRaw(
+                gl,
+                program,
+                gl.VERTEX_SHADER,
+                vertex,
+                stage,
+              )
+            : this.compileShaderRaw(
+                gl,
+                program,
+                gl.FRAGMENT_SHADER,
+                fragment,
+                stage,
+              );
+        if (!result.ok) allErrors.push(...result.errors);
+        else if (result.warnings)
+          allWarnings.push("[" + stage + "] " + result.warnings);
+      }
+      if (!allErrors.length) {
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          allErrors.push({
+            line: 0,
+            column: 0,
+            message: gl.getProgramInfoLog(program) || "顶点与片元接口不匹配",
+          });
+        }
+      }
+      if (allErrors.length) return { ok: false as const, errors: allErrors };
+      return { ok: true as const, log: "", warnings: allWarnings };
+    } finally {
+      gl.deleteProgram(program);
     }
-
-    if (this.material.fragmentShader) {
-      const r = this.compileShaderRaw(
-        gl,
-        gl.FRAGMENT_SHADER,
-        this.material.fragmentShader,
-        "fragment",
-      );
-      if (!r.ok) allErrors.push(...r.errors);
-      else if (r.warnings) allWarnings.push(`[fragment] ${r.warnings}`);
-    }
-
-    if (allErrors.length > 0) {
-      return { ok: false, errors: allErrors };
-    }
-
-    return { ok: true, log: "", warnings: allWarnings };
   }
 
   private compileShaderRaw(
     gl: WebGL2RenderingContext | WebGLRenderingContext,
+    program: WebGLProgram,
     type: number,
     source: string,
     stage: "vertex" | "fragment",
@@ -288,6 +302,7 @@ export class ShaderEngine {
     gl.compileShader(shader);
     const compiled = gl.getShaderParameter(shader, gl.COMPILE_STATUS);
     const log = gl.getShaderInfoLog(shader) || "";
+    if (compiled) gl.attachShader(program, shader);
     gl.deleteShader(shader);
 
     if (compiled) {
@@ -299,8 +314,8 @@ export class ShaderEngine {
     let m: RegExpExecArray | null;
     while ((m = errorRegex.exec(log)) !== null) {
       errors.push({
-        line: parseInt(m[1], 10),
-        column: parseInt(m[2], 10),
+        line: parseInt(m[2], 10),
+        column: 1,
         message: `[${stage}] ${m[3].trim()}`,
       });
     }
@@ -314,6 +329,33 @@ export class ShaderEngine {
     return { ok: false, errors };
   }
 
+  private pausedAt: number | null = null;
+
+  pauseTime(paused: boolean) {
+    if (paused && this.pausedAt === null) this.pausedAt = performance.now();
+    if (!paused && this.pausedAt !== null) {
+      this.startTime += performance.now() - this.pausedAt;
+      this.pausedAt = null;
+    }
+  }
+
+  restartTime() {
+    this.startTime = this.pausedAt ?? performance.now();
+  }
+
+  setHelpersVisible(visible: boolean) {
+    if (this.helpers) this.helpers.visible = visible;
+  }
+
+  resetView() {
+    this.controls?.target.set(0, 0, 0);
+    if (this.geometryType === "plane") this.camera.position.set(0, 0, 2.25);
+    else this.camera.position.set(1.55, 1.2, 2.25);
+    this.camera.position.multiplyScalar(1 / Math.min(1, this.camera.aspect));
+    this.camera.lookAt(0, 0, 0);
+    this.controls?.update();
+  }
+
   start() {
     if (!this.renderer) return;
     const animate = () => {
@@ -324,7 +366,8 @@ export class ShaderEngine {
 
       const u = this.material.uniforms;
       if (u.u_time)
-        u.u_time.value = (performance.now() - this.startTime) / 1000;
+        u.u_time.value =
+          ((this.pausedAt ?? performance.now()) - this.startTime) / 1000;
 
       if (u.projectionMatrix)
         u.projectionMatrix.value.copy(this.camera.projectionMatrix);
@@ -344,6 +387,7 @@ export class ShaderEngine {
     if (!this.renderer) return;
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
+    if (!w || !h) return;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h || 1;
     this.camera.updateProjectionMatrix();
@@ -368,9 +412,7 @@ export class ShaderEngine {
       if (obj instanceof THREE.Line) {
         obj.geometry?.dispose();
         const mat = obj.material as
-          | THREE.Material
-          | THREE.Material[]
-          | undefined;
+          THREE.Material | THREE.Material[] | undefined;
         if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
         else mat?.dispose();
       }
@@ -380,7 +422,10 @@ export class ShaderEngine {
       this.helpers = null;
     }
     this.scene.remove(this.mesh);
-    if (this.material) this.material.dispose();
+    this.mesh.geometry.dispose();
+    const material = this.mesh.material;
+    if (Array.isArray(material)) material.forEach((m) => m.dispose());
+    else material.dispose();
     this.renderer?.dispose();
     if (this.canvas?.parentNode) {
       this.canvas.parentNode.removeChild(this.canvas);

@@ -51,6 +51,9 @@ export function SceneInfoButton({ geometry }: Props) {
   return (
     <div
       ref={ref}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
       style={{
         position: "absolute",
         top: 12,
@@ -62,6 +65,7 @@ export function SceneInfoButton({ geometry }: Props) {
         onClick={() => setOpen((o) => !o)}
         title="场景说明"
         aria-label="场景说明"
+        aria-expanded={open}
         style={{
           width: 28,
           height: 28,
@@ -89,6 +93,8 @@ export function SceneInfoButton({ geometry }: Props) {
             top: 36,
             right: 0,
             width: 240,
+            maxHeight: "calc(100cqh - 58px)",
+            overflowY: "auto",
             background: "var(--bg-secondary)",
             border: "1px solid var(--border)",
             borderRadius: 6,

@@ -1,4 +1,5 @@
 ---
+import { links } from "@/lib/links";
 import '@/styles/global.css';
 import LearnLayout from '@/layouts/LearnLayout.astro';
 import { Playground } from '@/components/Playground';
@@ -48,8 +49,7 @@ const noiseExample = EXAMPLES.find((e) => e.id === 'noise-2d')!;
 
     <h2>4. 延伸阅读</h2>
     <p>
-      Perlin Noise 的梯度实现、Simplex Noise 的简化版，详见 my-docs：
-      <a href="https://my-docs.com/graphics/glsl-noise">GLSL 噪声函数完全指南 →</a>
+      <a href={links.fbm}>下一步：用噪声叠加出云雾 →</a>
     </p>
   </article>
 </LearnLayout>

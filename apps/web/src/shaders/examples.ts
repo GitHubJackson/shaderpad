@@ -5,10 +5,7 @@
  * - 每个示例 = 一个完整 shader（含 vertex + fragment 两段 GLSL），
  *   选中后两个 stage 一起加载。避免之前「切换 stage tab 时 vertex/fragment
  *   来自不同示例」导致的视觉不一致（比如改了 fragment 后 vertex 动画丢失）。
- * - 几何体维度控制可见性：
- *     `geometry` 不设置 → 通用（plane/box/sphere 都能看到）
- *     `geometry: "box"`   → 仅 box 几何体下出现
- *     `geometry: "sphere"`→ 仅 sphere 几何体下出现
+ * - geometry 指定示例打开时自动切换的模型，默认使用平面。
  * - `default: true` 标记该 (language, geometry) 组合的首访默认示例。
  */
 
@@ -30,13 +27,8 @@ export interface ShaderExample {
   fragment: string;
 }
 
-// ============================================================================
-// 通用顶点着色器：基础 X 方向脉冲
-// 让所有 fragment-only 编辑场景里几何体仍可见动画，避免「切到 fragment 后
-// 几何体静止」的迷惑感。
-// ============================================================================
-const UNIVERSAL_VERTEX = `// 顶点沿 X 轴随时间往返 —— fragment 编辑时几何体仍可见动画
-uniform float u_time;
+// 平面示例保持正面静止，让 UV 与指针位置一致。
+const UNIVERSAL_VERTEX = `// 将模型空间坐标变换到裁剪空间
 uniform mat4 projectionMatrix;
 uniform mat4 viewMatrix;
 uniform mat4 modelMatrix;
@@ -45,7 +37,6 @@ attribute vec2 uv;
 varying vec2 v_uv;
 void main() {
   vec3 pos = position;
-  pos.x += sin(u_time) * 0.3;
   v_uv = uv;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(pos, 1.0);
 }
@@ -69,30 +60,38 @@ export const EXAMPLES: ShaderExample[] = [
   {
     id: "time-gradient",
     name: "时间渐变",
-    description: "基础：u_time 驱动 HSL 色相渐变",
+    description: "把 0.15 改成 0.5，加快光带流动",
     language: "glsl",
     default: true,
     vertex: UNIVERSAL_VERTEX,
-    fragment: `// 时间驱动的 HSL 渐变
-${UNIFORM_HINT}
+    fragment: `// 时间渐变 · 改变速度，观察光带的流动
 precision highp float;
-precision highp int;
 uniform float u_time;
-uniform vec2  u_resolution;
-uniform vec2  u_mouse;
-uniform float u_random;
 varying vec2 v_uv;
+
 void main() {
-  float hue = u_time * 0.15 + v_uv.x * 0.3 + v_uv.y * 0.2;
-  vec3 rgb = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + hue));
-  gl_FragColor = vec4(rgb, 1.0);
+  float t = u_time * 0.15;
+  vec2 p = v_uv * 2.0 - 1.0;
+
+  // 两层正弦波控制光带的弯曲
+  float y = p.y + 0.36 * sin(3.0 * p.x + t);
+  y += 0.22 * sin(5.0 * y + p.x - t * 2.0);
+  float glow = exp(-3.5 * abs(y));
+
+  vec3 ink = vec3(0.04, 0.05, 0.20);
+  vec3 violet = vec3(0.45, 0.21, 0.98);
+  vec3 mint = vec3(0.13, 0.98, 0.88);
+  vec3 col = mix(ink, violet, 0.5 + 0.5 * sin(y * 4.0 + t));
+  col = mix(col, mint, glow);
+  col += 0.24 * pow(glow, 5.0);
+  gl_FragColor = vec4(col, 1.0);
 }
 `,
   },
   {
     id: "uv-checker",
     name: "UV 棋盘格",
-    description: "UV 坐标可视化，理解 shader 坐标系",
+    description: "改变 10.0 调整网格密度",
     language: "glsl",
     vertex: UNIVERSAL_VERTEX,
     fragment: `// 10×10 棋盘格
@@ -118,9 +117,22 @@ void main() {
   {
     id: "mouse-circle",
     name: "鼠标跟随圆",
-    description: "u_mouse 制造跟随光圈",
+    description: "在画布上移动指针",
     language: "glsl",
-    vertex: UNIVERSAL_VERTEX,
+    vertex: `// 将裁剪坐标传给片元，保证光圈中心对准屏幕指针
+uniform mat4 projectionMatrix;
+uniform mat4 viewMatrix;
+uniform mat4 modelMatrix;
+attribute vec3 position;
+attribute vec2 uv;
+varying vec2 v_uv;
+varying vec4 v_clip;
+void main() {
+  v_uv = uv;
+  v_clip = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+  gl_Position = v_clip;
+}
+`,
     fragment: `// 鼠标位置的高亮圆
 ${UNIFORM_HINT}
 precision highp float;
@@ -130,9 +142,11 @@ uniform vec2  u_resolution;
 uniform vec2  u_mouse;
 uniform float u_random;
 varying vec2 v_uv;
+varying vec4 v_clip;
 void main() {
-  // v_uv 与 u_mouse 同空间（[0,1]）
-  float dist = distance(v_uv, u_mouse);
+  vec2 delta = 0.5 * (v_clip.xy / v_clip.w + 1.0) - u_mouse;
+  delta.x *= u_resolution.x / u_resolution.y;
+  float dist = length(delta);
   float radius = 0.1 + 0.05 * sin(u_time * 2.0);
   float circle = 1.0 - smoothstep(radius - 0.01, radius, dist);
   vec3 bg = 0.5 + 0.5 * cos(u_time * 0.5 + v_uv.xyx * 3.0);
@@ -144,7 +158,7 @@ void main() {
   {
     id: "fbm-cloud",
     name: "FBM 云雾",
-    description: "多层 Value Noise 叠加制造云雾感",
+    description: "调整循环次数比较云层细节",
     language: "glsl",
     vertex: UNIVERSAL_VERTEX,
     fragment: `// FBM (Fractional Brownian Motion)
@@ -192,7 +206,7 @@ void main() {
   {
     id: "noise-2d",
     name: "Value Noise 2D",
-    description: "基础伪随机噪声函数（hash + 双线性插值）",
+    description: "将 8.0 改为 16.0 缩小颗粒",
     language: "glsl",
     vertex: UNIVERSAL_VERTEX,
     fragment: `// 经典 2D Value Noise：hash 采样 + 双线性插值
@@ -233,7 +247,7 @@ void main() {
   {
     id: "box-spin",
     name: "立方体自转",
-    description: "Box: 绕 Y 轴持续旋转 + HSL 渐变",
+    description: "改变 0.8 调整旋转速度",
     language: "glsl",
     geometry: "box",
     default: true,
@@ -275,7 +289,7 @@ void main() {
   {
     id: "box-explode",
     name: "立方体六面爆破",
-    description: "Box: 6 个面沿外法线聚散",
+    description: "增大 0.3 拉开六个面",
     language: "glsl",
     geometry: "box",
     vertex: `// 立方体六面爆破/聚合
@@ -285,21 +299,13 @@ uniform float u_time;
 uniform mat4 projectionMatrix;
 uniform mat4 viewMatrix;
 uniform mat4 modelMatrix;
+attribute vec3 normal;
 attribute vec3 position;
 attribute vec2 uv;
 varying vec2 v_uv;
 void main() {
   vec3 pos = position;
-  vec3 absPos = abs(pos);
-  // 找主导轴 → 该方向就是面法线方向
-  vec3 faceDir = vec3(0.0);
-  if (absPos.x >= absPos.y && absPos.x >= absPos.z) {
-    faceDir = vec3(sign(pos.x), 0.0, 0.0);
-  } else if (absPos.y >= absPos.z) {
-    faceDir = vec3(0.0, sign(pos.y), 0.0);
-  } else {
-    faceDir = vec3(0.0, 0.0, sign(pos.z));
-  }
+  vec3 faceDir = normal;
   pos += faceDir * sin(u_time * 1.5) * 0.3;
   v_uv = uv;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(pos, 1.0);
@@ -328,7 +334,7 @@ void main() {
   {
     id: "sphere-spin",
     name: "球体自转",
-    description: "Sphere: 绕 Y 轴旋转 + Lambert 光照",
+    description: "把 0.5 改为负数反转方向",
     language: "glsl",
     geometry: "sphere",
     default: true,
@@ -379,7 +385,7 @@ void main() {
   {
     id: "sphere-wave",
     name: "球体法线波动",
-    description: "Sphere: 沿 normal 方向 sin 波动，制造涟漪",
+    description: "增大 0.05 增强波动",
     language: "glsl",
     geometry: "sphere",
     vertex: `// 球体沿 normal 方向按 sin(position.y) 波动
@@ -419,6 +425,64 @@ void main() {
 }
 `,
   },
+  {
+    id: "rounded-sdf",
+    name: "SDF 圆角矩形",
+    language: "glsl",
+    description: "调整 0.12 改变圆角半径",
+    vertex: UNIVERSAL_VERTEX,
+    fragment: `precision highp float;
+uniform float u_time;
+varying vec2 v_uv;
+
+void main() {
+  vec2 p = abs(v_uv - 0.5);
+  float radius = 0.12;
+  vec2 q = p - vec2(0.32, 0.23) + radius;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+  float ring = cos(85.0 * d - 2.0 * u_time);
+  vec3 ink = vec3(0.07, 0.04, 0.18);
+  vec3 coral = vec3(1.0, 0.38, 0.21);
+  vec3 color = mix(ink, coral, 0.5 + 0.5 * ring);
+  color += exp(-140.0 * abs(d));
+  gl_FragColor = vec4(color, 1.0);
+}
+`,
+  },
+  {
+    id: "fresnel",
+    name: "Fresnel 边缘光",
+    language: "glsl",
+    geometry: "sphere",
+    description: "调整 2.4 改变光晕宽度",
+    vertex: `uniform mat4 projectionMatrix;
+uniform mat4 viewMatrix;
+uniform mat4 modelMatrix;
+attribute vec3 position;
+attribute vec3 normal;
+varying vec3 v_eye;
+varying vec3 v_normal;
+
+void main() {
+  mat4 mv = viewMatrix * modelMatrix;
+  vec4 pos = mv * vec4(position, 1.0);
+  v_eye = -pos.xyz;
+  v_normal = mat3(mv) * normal;
+  gl_Position = projectionMatrix * pos;
+}
+`,
+    fragment: `precision highp float;
+varying vec3 v_eye;
+varying vec3 v_normal;
+
+void main() {
+  float facing = dot(normalize(v_eye), normalize(v_normal));
+  float rim = pow(1.0 - clamp(facing, 0.0, 1.0), 2.4);
+  vec3 color = mix(vec3(0.05, 0.07, 0.21), vec3(0.3, 1.0, 0.95), rim);
+  gl_FragColor = vec4(color, 1.0);
+}
+`,
+  },
 ];
 
 /**
@@ -434,14 +498,14 @@ export function getDefaultExample(
   language: ShaderLanguageId,
   geometry?: GeometryType,
 ): ShaderExample {
-  // 1) 标了 default 且匹配 geometry（含通用 default）
-  const explicitDefault = EXAMPLES.find(
-    (e) =>
-      e.language === language &&
-      e.default === true &&
-      (!e.geometry || e.geometry === geometry),
+  const exact = EXAMPLES.find(
+    (e) => e.language === language && e.default && e.geometry === geometry,
   );
-  if (explicitDefault) return explicitDefault;
+  if (exact) return exact;
+  const generic = EXAMPLES.find(
+    (e) => e.language === language && e.default && !e.geometry,
+  );
+  if (generic) return generic;
 
   // 2) 同 language 的通用示例
   const universal = EXAMPLES.find(

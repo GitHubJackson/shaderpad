@@ -47,7 +47,7 @@ export default defineConfig({
         output: {
           // 手动拆分 vendor chunk
           manualChunks: {
-            monaco: ["monaco-editor", "@monaco-editor/react"],
+            // Monaco 由编辑器组件动态导入。
             three: ["three", "three/webgpu"],
           },
         },

@@ -1,4 +1,6 @@
 ---
+import { links } from "@/lib/links";
+import "@/styles/global.css";
 import LearnLayout from '@/layouts/LearnLayout.astro';
 import { Playground } from '@/components/Playground';
 import { EXAMPLES } from '@/shaders/examples';
@@ -46,8 +48,7 @@ const fbmExample = EXAMPLES.find((e) => e.id === 'fbm-cloud')!;
 
     <h2>延伸阅读</h2>
     <p>
-      FBM 的数学原理、流体模拟应用、性能优化，详见：
-      <a href="https://my-docs.com/graphics/fbm">FBM 完全指南 →</a>
+      <a href={links.noise}>回顾噪声函数 →</a>
     </p>
   </article>
 </LearnLayout>

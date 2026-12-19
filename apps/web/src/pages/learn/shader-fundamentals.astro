@@ -1,4 +1,5 @@
 ---
+import { links } from "@/lib/links";
 import LearnLayout from '@/layouts/LearnLayout.astro';
 ---
 
@@ -55,15 +56,14 @@ Frame Buffer → 屏幕`}></pre>
 
     <h2>ShaderPad 支持范围</h2>
     <ul>
-      <li><strong>MVP</strong>：Fragment Shader（覆盖 90% ShaderToy 类场景）</li>
-      <li><strong>Phase 3</strong>：Vertex Shader（用于自定义几何体、变形）</li>
-      <li><strong>Phase 4</strong>：Compute Shader（GPGPU、粒子系统）</li>
+      <li>Fragment Shader 控制颜色与纹理。</li>
+      <li>Vertex Shader 控制顶点位置和模型变形。</li>
+      <li>当前编辑器使用 WebGL，暂不支持 Compute Shader。</li>
     </ul>
 
     <h2>延伸阅读</h2>
     <p>
-      完整管线剖析、Uniform/Attribute 机制、性能优化：
-      <a href="https://my-docs.com/graphics/shader-fundamentals">着色器基础完全指南 →</a>
+      <a href={links.shader}>着色器与底层渲染 →</a>
     </p>
   </article>
 </LearnLayout>

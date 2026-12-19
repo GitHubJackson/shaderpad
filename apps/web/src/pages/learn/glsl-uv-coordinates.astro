@@ -1,4 +1,5 @@
 ---
+import { links } from "@/lib/links";
 /**
  * /learn/glsl-uv-coordinates —— UV 坐标 SEO 着陆页
  */
@@ -19,13 +20,13 @@ const gradientExample = EXAMPLES.find((e) => e.id === 'time-gradient')!;
   <article class="learn">
     <h1>GLSL UV 坐标详解</h1>
     <p class="lead">
-      在 fragment shader 中，UV 坐标是像素位置的标准表达方式。本文用三个可运行示例，
+      在 fragment shader 中，UV 坐标是像素位置的标准表达方式。本文用两个可运行示例，
       带你彻底理解 <code>gl_FragCoord</code> 与归一化坐标。
     </p>
 
     <h2>1. gl_FragCoord：像素的原始坐标</h2>
     <p>
-      <code>gl_FragCoord</code> 是 WebGPU/GLSL 内置变量，返回当前像素在画布中的位置（单位：像素）。
+      <code>gl_FragCoord</code> 是 GLSL 内置变量，返回当前像素在画布中的位置（单位：像素）。
       原点 <code>(0, 0)</code> 在<strong>左下角</strong>，<code>(width, height)</code> 在右上角。
     </p>
     <pre set:html={`// 假设画布 512x512，当前像素 (256, 256)
@@ -48,8 +49,7 @@ gl_FragCoord.z   // = depth，MVP 阶段可忽略`}></pre>
 
     <h2>5. 深入阅读</h2>
     <p>
-      完整 UV 教程（含 UV 变换、矩阵构造、纹理采样）见 my-docs：
-      <a href="https://my-docs.com/graphics/glsl-uv-coordinates">GLSL UV 坐标完全指南 →</a>
+      <a href={links.glsl}>浏览 GLSL 教程 →</a>
     </p>
   </article>
 </Layout>
